@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Election Canvassing by AnalytixBD - Mohammadpur</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    
+    <!-- Feather Icons -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/feather-icons/4.29.0/feather.min.js"></script>
+    
+    <!-- jsPDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .map-container {
+            height: 500px;
+            width: 100%;
+        }
+        
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .animate-bounce {
+            animation: bounce 1s infinite;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .glass-effect {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .hover-lift {
+            transition: all 0.3s ease;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .form-input {
+            transition: all 0.3s ease;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .form-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-1px);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+        }
+        
+        .status-card {
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .status-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+        
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(-25%);
+                animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+            }
+            50% {
+                transform: translateY(0);
+                animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+            }
+        }
+        
+        .floating-element {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .form-section {
+            background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+        }
+        
+        .radio-custom {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #cbd5e1;
+            border-radius: 50%;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .radio-custom:checked {
+            border-color: #667eea;
+            background: #667eea;
+        }
+        
+        .radio-custom:checked::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: white;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        .debug-info {
+            font-family: monospace;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #475569;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .house-list-item {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .house-list-item:hover {
+            background: #f8fafc;
+            transform: translateX(4px);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
+    <!-- Header -->
+    <div class="gradient-bg shadow-2xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-6">
+                <div class="flex items-center space-x-4">
+                    <div class="p-3 bg-white bg-opacity-20 rounded-xl backdrop-blur-sm">
+                        <i data-feather="users" class="h-8 w-8 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold text-white">Election Canvassing</h1>
+                        <p class="text-blue-100 text-sm">by AnalytixBD • Mohammadpur</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3 bg-white bg-opacity-20 rounded-xl px-4 py-2 backdrop-blur-sm">
+                    <div class="animate-pulse">
+                        <i data-feather="navigation" class="h-5 w-5 text-white"></i>
+                    </div>
+                    <span id="location-status" class="text-white font-medium">Locating...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Loading Status & Controls -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="glass-effect rounded-2xl shadow-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-gradient-to-r from-blue-500 to-green-500 rounded-lg">
+                        <i data-feather="file-text" class="h-5 w-5 text-white"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-800">System Status & Controls</h3>
+                </div>
+                <div class="flex space-x-2">
+                    <button id="clear-data" class="px-3 py-1 bg-red-100 text-red-700 rounded-lg text-sm hover:bg-red-200 transition-all">
+                        Clear Data
+                    </button>
+                    <button id="reload-geojson" class="px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm hover:bg-blue-200 transition-all">
+                        Reload GeoJSON
+                    </button>
+                    <button id="zoom-to-houses" class="px-3 py-1 bg-green-100 text-green-700 rounded-lg text-sm hover:bg-green-200 transition-all">
+                        Zoom to Houses
+                    </button>
+                    <button id="show-sample-coords" class="px-3 py-1 bg-purple-100 text-purple-700 rounded-lg text-sm hover:bg-purple-200 transition-all">
+                        Show Sample Coords
+                    </button>
+                    <button id="validate-coordinates" class="px-3 py-1 bg-orange-100 text-orange-700 rounded-lg text-sm hover:bg-orange-200 transition-all">
+                        Validate Coordinates
+                    </button>
+                    <label for="file-upload" class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-lg text-sm hover:bg-indigo-200 transition-all cursor-pointer">
+                        Upload GeoJSON
+                    </label>
+                    <input type="file" id="file-upload" accept=".geojson,.json" style="display: none;">
+                    <button id="load-from-url" class="px-3 py-1 bg-cyan-100 text-cyan-700 rounded-lg text-sm hover:bg-cyan-200 transition-all">
+                        Load from URL
+                    </button>
+                </div>
+            </div>
+            <div id="loading-status" class="text-gray-600 mb-4">
+                <div class="flex items-center space-x-2">
+                    <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                    <span>Searching for GeoJSON files...</span>
+                </div>
+            </div>
+            <div id="coordinate-info" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                <div>
+                    <span class="font-semibold">Houses Loaded:</span> 
+                    <span id="houses-loaded">0</span>
+                </div>
+                <div>
+                    <span class="font-semibold">Coordinate Range:</span> 
+                    <span id="coord-range">Unknown</span>
+                </div>
+                <div>
+                    <span class="font-semibold">Map Center:</span> 
+                    <span id="map-center">Not Set</span>
+                </div>
+            </div>
+            <div id="debug-info" class="debug-info" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Export Controls -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="glass-effect rounded-2xl shadow-xl p-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-gradient-to-r from-green-500 to-blue-500 rounded-lg">
+                        <i data-feather="download" class="h-5 w-5 text-white"></i>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-800">Export Progress</h3>
+                </div>
+                <div class="flex space-x-3">
+                    <button id="download-csv" class="btn-secondary text-white px-4 py-2 rounded-xl font-semibold text-sm shadow-lg flex items-center space-x-2">
+                        <i data-feather="file-text" class="h-4 w-4"></i>
+                        <span>Download CSV</span>
+                    </button>
+                    <button id="download-pdf" class="btn-primary text-white px-4 py-2 rounded-xl font-semibold text-sm shadow-lg flex items-center space-x-2">
+                        <i data-feather="file" class="h-4 w-4"></i>
+                        <span>Download PDF</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div id="stats-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">
+                Canvassing Progress
+            </h2>
+            <div class="flex items-center space-x-2">
+                <div class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                <span class="text-gray-600 font-medium">
+                    <span id="total-houses" class="text-2xl font-bold text-gray-800">0</span> total houses in campaign
+                </span>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div class="status-card hover-lift rounded-2xl shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="p-3 bg-gray-100 rounded-xl">
+                        <div class="w-4 h-4 bg-gray-300 rounded-full"></div>
+                    </div>
+                    <div class="text-right">
+                        <p id="not-visited-count" class="text-3xl font-bold text-gray-600">0</p>
+                        <p class="text-sm text-gray-500 font-medium">Not Visited</p>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div id="not-visited-bar" class="bg-gray-300 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="status-card hover-lift rounded-2xl shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="p-3 bg-yellow-100 rounded-xl">
+                        <div class="w-4 h-4 bg-yellow-500 rounded-full"></div>
+                    </div>
+                    <div class="text-right">
+                        <p id="not-present-count" class="text-3xl font-bold text-yellow-600">0</p>
+                        <p class="text-sm text-gray-500 font-medium">Not Present</p>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div id="not-present-bar" class="bg-yellow-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="status-card hover-lift rounded-2xl shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="p-3 bg-green-100 rounded-xl">
+                        <div class="w-4 h-4 bg-green-500 rounded-full"></div>
+                    </div>
+                    <div class="text-right">
+                        <p id="will-vote-count" class="text-3xl font-bold text-green-600">0</p>
+                        <p class="text-sm text-gray-500 font-medium">Will Vote</p>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div id="will-vote-bar" class="bg-green-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="status-card hover-lift rounded-2xl shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="p-3 bg-red-100 rounded-xl">
+                        <div class="w-4 h-4 bg-red-500 rounded-full"></div>
+                    </div>
+                    <div class="text-right">
+                        <p id="wont-vote-count" class="text-3xl font-bold text-red-600">0</p>
+                        <p class="text-sm text-gray-500 font-medium">Won't Vote</p>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div id="wont-vote-bar" class="bg-red-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="status-card hover-lift rounded-2xl shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="p-3 bg-blue-100 rounded-xl">
+                        <div class="w-4 h-4 bg-blue-500 rounded-full"></div>
+                    </div>
+                    <div class="text-right">
+                        <p id="revisit-count" class="text-3xl font-bold text-blue-600">0</p>
+                        <p class="text-sm text-gray-500 font-medium">Revisit</p>
+                    </div>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div id="revisit-bar" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Map and House List -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Map -->
+                <div class="glass-effect rounded-3xl shadow-2xl overflow-hidden">
+                    <div class="gradient-bg p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-xl font-bold text-white mb-1">Interactive Campaign Map</h2>
+                                <p class="text-blue-100 text-sm">
+                                    <span class="hidden lg:inline">Click houses within 500 feet to start canvassing</span>
+                                    <span class="lg:hidden">Tap houses within 500 feet - form will appear below</span>
+                                </p>
+                            </div>
+                            <div class="floating-element">
+                                <i data-feather="map" class="h-8 w-8 text-white"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <div id="map" class="map-container"></div>
+                        <div class="absolute top-4 right-4 glass-effect rounded-xl p-3">
+                            <div class="text-xs text-gray-600 font-medium mb-2">Legend</div>
+                            <div class="space-y-1">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-3 h-3 bg-gray-300 rounded-full"></div>
+                                    <span class="text-xs text-gray-600">Not Visited</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                                    <span class="text-xs text-gray-600">Not Present</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                    <span class="text-xs text-gray-600">Will Vote</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                                    <span class="text-xs text-gray-600">Won't Vote</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-3 h-3 bg-blue-500 rounded-full"></div>
+                                    <span class="text-xs text-gray-600">Revisit</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- House List (Backup if map doesn't work) -->
+                <div id="house-list-section" class="glass-effect rounded-3xl shadow-2xl" style="display: none;">
+                    <div class="gradient-bg p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-xl font-bold text-white mb-1">House List</h2>
+                                <p class="text-blue-100 text-sm">Alternative way to select houses for canvassing</p>
+                            </div>
+                            <div>
+                                <i data-feather="list" class="h-8 w-8 text-white"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6 max-h-96 overflow-y-auto">
+                        <div id="house-list" class="space-y-2">
+                            <!-- Houses will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Panel -->
+            <div class="lg:col-span-1">
+                <!-- Default State -->
+                <div id="default-panel" class="glass-effect rounded-3xl shadow-2xl p-8">
+                    <div class="text-center">
+                        <div class="floating-element mb-6">
+                            <div class="p-4 bg-gradient-to-r from-blue-500 to-purple-500 rounded-2xl inline-block">
+                                <i data-feather="map-pin" class="h-12 w-12 text-white"></i>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">Ready to Canvas</h3>
+                        <p class="text-gray-600 leading-relaxed">Select a house on the map or from the list below to begin collecting voter information. Make sure you're within 500 feet of the location.</p>
+                        <div class="mt-6 p-4 bg-blue-50 rounded-xl">
+                            <p class="text-sm text-blue-700 font-medium">Pro Tip: Use the map legend to track your progress</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Too Far Panel -->
+                <div id="too-far-panel" class="glass-effect rounded-3xl shadow-2xl p-8" style="display: none;">
+                    <div class="text-center">
+                        <div class="flex justify-between items-center mb-6 lg:justify-center">
+                            <div></div>
+                            <div class="animate-bounce">
+                                <div class="p-4 bg-red-100 rounded-2xl inline-block">
+                                    <i data-feather="alert-triangle" class="h-12 w-12 text-red-500"></i>
+                                </div>
+                            </div>
+                            <button id="back-to-map-far" class="lg:hidden p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-all">
+                                <i data-feather="arrow-up" class="h-5 w-5 text-gray-600"></i>
+                            </button>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-3">Location Required</h3>
+                        <p class="text-gray-600 mb-6 leading-relaxed">
+                            You must be within 500 feet of the selected house to complete the canvassing form.
+                        </p>
+                        <div class="bg-gradient-to-r from-gray-50 to-gray-100 rounded-2xl p-4">
+                            <p id="selected-address" class="font-semibold text-gray-800"></p>
+                            <p class="text-xs text-gray-500 mt-1">Selected Location</p>
+                        </div>
+                        <div class="mt-4 p-3 bg-yellow-50 rounded-xl">
+                            <p class="text-sm text-yellow-700">📍 Move closer to the house to unlock the form</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Panel -->
+                <div id="form-panel" class="glass-effect rounded-3xl shadow-2xl overflow-hidden" style="display: none;">
+                    <div class="gradient-bg p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-xl font-bold text-white">Canvassing Form</h3>
+                                <p id="form-address" class="text-blue-100 text-sm"></p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button id="back-to-map" class="lg:hidden p-2 bg-white bg-opacity-20 rounded-lg hover:bg-opacity-30 transition-all">
+                                    <i data-feather="arrow-up" class="h-5 w-5 text-white"></i>
+                                </button>
+                                <div class="p-2 bg-white bg-opacity-20 rounded-lg">
+                                    <i data-feather="clipboard" class="h-6 w-6 text-white"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4 text-blue-100 text-sm">
+                            <span>Time in vicinity: </span>
+                            <span id="time-counter" class="font-semibold">00:00</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section p-6 space-y-6">
+                        <!-- Present? -->
+                        <div class="space-y-3">
+                            <label class="block text-sm font-semibold text-gray-700">
+                                উপস্থিত? (If Present?)
+                            </label>
+                            <div class="flex space-x-6">
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="radio" name="present" value="yes" class="radio-custom">
+                                    <span class="text-gray-700 font-medium">হ্যাঁ (Yes)</span>
+                                </label>
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="radio" name="present" value="no" class="radio-custom">
+                                    <span class="text-gray-700 font-medium">না (No)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Total Voters -->
+                        <div class="space-y-3">
+                            <label class="block text-sm font-semibold text-gray-700">
+                                মোট ভোটার সংখ্যা? (How many total voters?)
+                            </label>
+                            <input type="number" id="totalVoters" 
+                                   class="form-input w-full px-4 py-3 rounded-xl border-0 bg-white shadow-sm text-gray-800 font-medium"
+                                   placeholder="Enter number of voters">
+                        </div>
+
+                        <!-- Floor -->
+                        <div class="space-y-3">
+                            <label class="block text-sm font-semibold text-gray-700">
+                                তলা? (Floor?)
+                            </label>
+                            <input type="text" id="floor" 
+                                   class="form-input w-full px-4 py-3 rounded-xl border-0 bg-white shadow-sm text-gray-800 font-medium"
+                                   placeholder="Floor number">
+                        </div>
+
+                        <!-- Apartment Number -->
+                        <div class="space-y-3">
+                            <label class="block text-sm font-semibold text-gray-700">
+                                অ্যাপার্টমেন্ট নম্বর? (Apart Number?)
+                            </label>
+                            <input type="text" id="apartNumber" 
+                                   class="form-input w-full px-4 py-3 rounded-xl border-0 bg-white shadow-sm text-gray-800 font-medium"
+                                   placeholder="Apartment number">
+                        </div>
+
+                        <!-- Will Vote -->
+                        <div class="space-y-3">
+                            <label class="block text-sm font-semibold text-gray-700">
+                                ভোট দেবেন? (Will vote?)
+                            </label>
+                            <div class="flex space-x-6">
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="radio" name="willVote" value="yes" class="radio-custom">
+                                    <span class="text-gray-700 font-medium">হ্যাঁ (Yes)</span>
+                                </label>
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="radio" name="willVote" value="no" class="radio-custom">
+                                    <span class="text-gray-700 font-medium">না (No)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Should Visit Again -->
+                        <div class="space-y-3">
+                            <label class="block text-sm font-semibold text-gray-700">
+                                আবার যেতে হবে? (Should visit again?)
+                            </label>
+                            <div class="flex space-x-6">
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="radio" name="shouldVisitAgain" value="yes" class="radio-custom">
+                                    <span class="text-gray-700 font-medium">হ্যাঁ (Yes)</span>
+                                </label>
+                                <label class="flex items-center space-x-3 cursor-pointer">
+                                    <input type="radio" name="shouldVisitAgain" value="no" class="radio-custom">
+                                    <span class="text-gray-700 font-medium">না (No)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Note -->
+                        <div class="space-y-3">
+                            <label class="block text-sm font-semibold text-gray-700">
+                                নোট (Note)
+                            </label>
+                            <textarea id="note" rows="3" 
+                                      class="form-input w-full px-4 py-3 rounded-xl border-0 bg-white shadow-sm text-gray-800 font-medium resize-none"
+                                      placeholder="Additional notes..."></textarea>
+                        </div>
+
+                        <!-- Address -->
+                        <div class="space-y-3">
+                            <label class="block text-sm font-semibold text-gray-700">
+                                ঠিকানা (Address Taking)
+                            </label>
+                            <input type="text" id="address" 
+                                   class="form-input w-full px-4 py-3 rounded-xl border-0 bg-white shadow-sm text-gray-800 font-medium"
+                                   placeholder="Complete address">
+                        </div>
+
+                        <div class="flex space-x-4 pt-4">
+                            <button id="submit-form" 
+                                    class="btn-primary flex-1 text-white py-4 px-6 rounded-xl font-semibold text-sm shadow-lg flex items-center justify-center space-x-2">
+                                <i data-feather="check-circle" class="h-5 w-5"></i>
+                                <span>Submit Form</span>
+                            </button>
+                            <button id="cancel-form" 
+                                    class="px-6 py-4 border-2 border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50 font-semibold text-sm transition-all duration-300 hover:border-gray-300">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="gradient-bg mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="text-center">
+                <p class="text-white font-medium">Election Canvassing by AnalytixBD</p>
+                <p class="text-blue-100 text-sm mt-1">Mohammadpur • Powered by modern web technologies</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden canvas for map export -->
+    <div id="hidden-maps" style="position: absolute; left: -9999px; top: -9999px;">
+        <div id="export-map-1" style="width: 800px; height: 600px;"></div>
+        <div id="export-map-2" style="width: 800px; height: 600px;"></div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+    <script>
+        // App State
+        let userLocation = null;
+        let selectedHouse = null;
+        let geoJSONData = null;
+        let houseData = {};
+        let map = null;
+        let markers = [];
+        let isWithinRange = false;
+        let vicinityStartTime = null;
+        let vicinityTimer = null;
+        let currentHouseId = null;
+
+        // Debug logging (hidden by default)
+        function debugLog(message, data = null) {
+            console.log(message, data);
+            // Debug panel is hidden by default - only shown when needed
+        }
+
+        // Update loading status
+        function updateLoadingStatus(message, isError = false, showDebug = false) {
+            const statusDiv = document.getElementById('loading-status');
+            
+            statusDiv.innerHTML = isError ? 
+                `<div class="flex items-center space-x-2 text-red-600">
+                    <i data-feather="alert-circle" class="h-4 w-4"></i>
+                    <span>${message}</span>
+                </div>` :
+                `<div class="flex items-center space-x-2 text-green-600">
+                    <i data-feather="check-circle" class="h-4 w-4"></i>
+                    <span>${message}</span>
+                </div>`;
+            
+            feather.replace();
+            
+            // Only show debug panel for serious errors that need user attention
+            if (showDebug && isError) {
+                document.getElementById('debug-info').style.display = 'block';
+            }
+        }
+
+        // Update coordinate info with more details
+        function updateCoordinateInfo() {
+            if (!geoJSONData) return;
+
+            let minLat = Infinity, maxLat = -Infinity;
+            let minLng = Infinity, maxLng = -Infinity;
+            let sampleCoords = [];
+
+            geoJSONData.features.forEach((feature, index) => {
+                if (feature.geometry && feature.geometry.coordinates) {
+                    let coords = null;
+                    
+                    if (feature.geometry.type === 'Polygon') {
+                        coords = feature.geometry.coordinates[0];
+                    } else if (feature.geometry.type === 'MultiPolygon') {
+                        coords = feature.geometry.coordinates[0][0];
+                    }
+                    
+                    if (coords) {
+                        coords.forEach(coord => {
+                            const lng = coord[0]; // GeoJSON: [lng, lat]
+                            const lat = coord[1];
+                            
+                            if (!isNaN(lng) && !isNaN(lat)) {
+                                minLat = Math.min(minLat, lat);
+                                maxLat = Math.max(maxLat, lat);
+                                minLng = Math.min(minLng, lng);
+                                maxLng = Math.max(maxLng, lng);
+
+                                // Collect sample coordinates for first 3 features
+                                if (index < 3) {
+                                    sampleCoords.push({ lat, lng });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+
+            document.getElementById('houses-loaded').textContent = geoJSONData.features.length;
+            document.getElementById('coord-range').textContent = 
+                `Lat: ${minLat.toFixed(4)} to ${maxLat.toFixed(4)}, Lng: ${minLng.toFixed(4)} to ${maxLng.toFixed(4)}`;
+            
+            const centerLat = (minLat + maxLat) / 2;
+            const centerLng = (minLng + maxLng) / 2;
+            document.getElementById('map-center').textContent = `${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`;
+
+            debugLog('Coordinate analysis', {
+                totalHouses: geoJSONData.features.length,
+                bounds: { minLat, maxLat, minLng, maxLng },
+                center: { lat: centerLat, lng: centerLng },
+                sampleCoordinates: sampleCoords.slice(0, 5),
+                userLocation: userLocation
+            });
+
+            // Check if coordinates seem to be outside normal ranges
+            if (Math.abs(centerLat) > 90 || Math.abs(centerLng) > 180) {
+                debugLog('⚠️ WARNING: Coordinates seem invalid', { centerLat, centerLng });
+                updateLoadingStatus('⚠️ WARNING: Invalid coordinates detected', true, true);
+            }
+
+            // Check if houses are very far from user
+            if (userLocation) {
+                const userDistance = Math.sqrt(
+                    Math.pow(centerLat - userLocation.lat, 2) + 
+                    Math.pow(centerLng - userLocation.lng, 2)
+                );
+                debugLog('Distance from user location', { 
+                    userLocation, 
+                    houseCenter: { lat: centerLat, lng: centerLng },
+                    distance: userDistance 
+                });
+            }
+        }
+
+        // Load existing data from localStorage
+        function loadExistingData() {
+            try {
+                const savedData = localStorage.getItem('canvassing_data_banani');
+                if (savedData) {
+                    houseData = JSON.parse(savedData);
+                    debugLog('Loaded existing canvassing data', { houseCount: Object.keys(houseData).length });
+                }
+            } catch (e) {
+                debugLog('No existing canvassing data found');
+            }
+        }
+
+        // Clear all data
+        async function clearAllData() {
+            if (confirm('Are you sure you want to clear all canvassing data? This cannot be undone.')) {
+                houseData = {};
+                localStorage.removeItem('canvassing_data_banani');
+                updateStatistics();
+                if (map && geoJSONData) {
+                    await loadGeoJSONData();
+                }
+                debugLog('All data cleared');
+                updateLoadingStatus('All data cleared successfully');
+            }
+        }
+
+        // Force zoom to houses location
+        function zoomToHouses() {
+            if (!geoJSONData || !map) {
+                debugLog('Cannot zoom - no data or map');
+                return;
+            }
+
+            let minLat = Infinity, maxLat = -Infinity;
+            let minLng = Infinity, maxLng = -Infinity;
+
+            geoJSONData.features.forEach(feature => {
+                if (feature.geometry && feature.geometry.coordinates) {
+                    let coords = null;
+                    
+                    if (feature.geometry.type === 'Polygon') {
+                        coords = feature.geometry.coordinates[0];
+                    } else if (feature.geometry.type === 'MultiPolygon') {
+                        coords = feature.geometry.coordinates[0][0];
+                    }
+                    
+                    if (coords) {
+                        coords.forEach(coord => {
+                            const lng = coord[0];
+                            const lat = coord[1];
+                            
+                            if (!isNaN(lng) && !isNaN(lat)) {
+                                minLat = Math.min(minLat, lat);
+                                maxLat = Math.max(maxLat, lat);
+                                minLng = Math.min(minLng, lng);
+                                maxLng = Math.max(maxLng, lng);
+                            }
+                        });
+                    }
+                }
+            });
+
+            if (minLat !== Infinity) {
+                const bounds = [[minLat, minLng], [maxLat, maxLng]];
+                try {
+                    map.fitBounds(bounds, { padding: [50, 50] });
+                    debugLog('Manually zoomed to houses', { bounds });
+                    updateLoadingStatus(`🎯 Zoomed to house area: ${minLat.toFixed(4)},${minLng.toFixed(4)} to ${maxLat.toFixed(4)},${maxLng.toFixed(4)}`);
+                } catch (error) {
+                    debugLog('Error manually zooming to houses', error);
+                }
+            }
+        }
+
+        // Show sample coordinates for debugging
+        function showSampleCoordinates() {
+            if (!geoJSONData) {
+                debugLog('No GeoJSON data to sample');
+                return;
+            }
+
+            const samples = geoJSONData.features.slice(0, 5).map((feature, index) => {
+                if (feature.geometry && feature.geometry.coordinates) {
+                    let firstCoordinate = null;
+                    let coordinateCount = 0;
+                    let geometryType = feature.geometry.type;
+                    
+                    if (geometryType === 'Polygon') {
+                        firstCoordinate = feature.geometry.coordinates[0][0];
+                        coordinateCount = feature.geometry.coordinates[0].length;
+                    } else if (geometryType === 'MultiPolygon') {
+                        firstCoordinate = feature.geometry.coordinates[0][0][0];
+                        coordinateCount = feature.geometry.coordinates[0][0].length;
+                    }
+                    
+                    return {
+                        houseId: feature.properties.id,
+                        geometryType: geometryType,
+                        firstCoordinate: firstCoordinate,
+                        coordinateCount: coordinateCount
+                    };
+                }
+                return null;
+            }).filter(sample => sample !== null);
+
+            debugLog('Sample coordinates from GeoJSON', samples);
+            
+            const debugDiv = document.getElementById('debug-info');
+            const coordInfo = document.createElement('div');
+            coordInfo.innerHTML = `
+                <div style="background: #e0f2fe; padding: 8px; margin: 8px 0; border-radius: 4px;">
+                    <strong>Sample Coordinates:</strong><br>
+                    ${samples.map(s => 
+                        `${s.houseId} (${s.geometryType}): [${s.firstCoordinate ? s.firstCoordinate[0] : 'N/A'}, ${s.firstCoordinate ? s.firstCoordinate[1] : 'N/A'}] (${s.coordinateCount} points)`
+                    ).join('<br>')}
+                </div>
+            `;
+            debugDiv.appendChild(coordInfo);
+            debugDiv.style.display = 'block';
+        }
+
+        // Comprehensive coordinate validation
+        function validateCoordinates() {
+            if (!geoJSONData) {
+                debugLog('No GeoJSON data to validate');
+                updateLoadingStatus('No GeoJSON data loaded for validation', true);
+                return;
+            }
+
+            debugLog('Starting comprehensive coordinate validation...');
+
+            let totalFeatures = geoJSONData.features.length;
+            let validFeatures = 0;
+            let invalidFeatures = 0;
+            let coordinateIssues = {
+                nan: [],
+                outOfRange: [],
+                possiblyUTM: [],
+                missingGeometry: [],
+                invalidStructure: []
+            };
+
+            geoJSONData.features.forEach((feature, index) => {
+                const houseId = feature.properties?.id || `house_${index + 1}`;
+
+                // Check for missing geometry
+                if (!feature.geometry || !feature.geometry.coordinates || !Array.isArray(feature.geometry.coordinates)) {
+                    invalidFeatures++;
+                    coordinateIssues.missingGeometry.push({ 
+                        houseId, 
+                        issues: ['Missing or invalid geometry structure'] 
+                    });
+                    return;
+                }
+
+                // Handle different geometry types
+                const geomType = feature.geometry.type;
+                let coords = null;
+
+                if (geomType === 'Polygon') {
+                    coords = feature.geometry.coordinates[0]; // Polygon: coordinates[0]
+                } else if (geomType === 'MultiPolygon') {
+                    coords = feature.geometry.coordinates[0][0]; // MultiPolygon: coordinates[0][0]
+                } else {
+                    invalidFeatures++;
+                    coordinateIssues.invalidStructure.push({ 
+                        houseId, 
+                        issues: [`Unsupported geometry type: ${geomType}`] 
+                    });
+                    return;
+                }
+                let featureValid = true;
+                let featureIssues = [];
+
+                // Validate each coordinate pair
+                for (let i = 0; i < Math.min(coords.length, 10); i++) { // Check first 10 coordinates
+                    const coord = coords[i];
+                    
+                    if (!Array.isArray(coord) || coord.length < 2) {
+                        featureValid = false;
+                        featureIssues.push(`Invalid coordinate structure at position ${i}: ${JSON.stringify(coord)}`);
+                        continue;
+                    }
+
+                    const lng = parseFloat(coord[0]);
+                    const lat = parseFloat(coord[1]);
+
+                    // Check for NaN
+                    if (isNaN(lng) || isNaN(lat)) {
+                        featureValid = false;
+                        featureIssues.push(`NaN coordinates at position ${i}: [${coord[0]}, ${coord[1]}] -> [${lng}, ${lat}]`);
+                        continue;
+                    }
+
+                    // Check for UTM-like coordinates (very large numbers)
+                    if (Math.abs(lng) > 1000000 || Math.abs(lat) > 1000000) {
+                        featureIssues.push(`Possibly UTM coordinates at position ${i}: [${lng}, ${lat}]`);
+                        continue;
+                    }
+
+                    // Check for coordinates outside valid WGS84 ranges
+                    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+                        featureIssues.push(`Out of WGS84 range at position ${i}: [${lat}, ${lng}]`);
+                        continue;
+                    }
+
+                    // Check if coordinates are plausible for Bangladesh
+                    if (lat < 15 || lat > 30 || lng < 85 || lng > 95) {
+                        featureIssues.push(`Outside Bangladesh region at position ${i}: [${lat}, ${lng}]`);
+                    }
+                }
+
+                // Categorize issues
+                if (!featureValid) {
+                    invalidFeatures++;
+                    
+                    const nanIssues = featureIssues.filter(issue => issue.includes('NaN'));
+                    const rangeIssues = featureIssues.filter(issue => issue.includes('range'));
+                    const utmIssues = featureIssues.filter(issue => issue.includes('UTM'));
+                    const structureIssues = featureIssues.filter(issue => issue.includes('structure'));
+                    
+                    if (nanIssues.length > 0) coordinateIssues.nan.push({ houseId, issues: nanIssues });
+                    if (rangeIssues.length > 0) coordinateIssues.outOfRange.push({ houseId, issues: rangeIssues });
+                    if (utmIssues.length > 0) coordinateIssues.possiblyUTM.push({ houseId, issues: utmIssues });
+                    if (structureIssues.length > 0) coordinateIssues.invalidStructure.push({ houseId, issues: structureIssues });
+                } else {
+                    validFeatures++;
+                }
+            });
+
+            // Generate comprehensive report
+            const debugDiv = document.getElementById('debug-info');
+            const validationReport = document.createElement('div');
+            validationReport.innerHTML = `
+                <div style="background: #f0f9ff; border: 1px solid #0ea5e9; padding: 16px; margin: 12px 0; border-radius: 8px;">
+                    <h3 style="color: #0369a1; margin: 0 0 12px 0; font-size: 16px; font-weight: bold;">🔍 Coordinate Validation Report</h3>
+                    
+                    <div style="background: white; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
+                        <strong>Summary:</strong><br>
+                        Total Features: ${totalFeatures}<br>
+                        Valid Features: <span style="color: #059669;">${validFeatures}</span><br>
+                        Invalid Features: <span style="color: #dc2626;">${invalidFeatures}</span><br>
+                        Success Rate: ${totalFeatures > 0 ? ((validFeatures / totalFeatures) * 100).toFixed(1) : 0}%
+                    </div>
+
+                    ${coordinateIssues.nan.length > 0 ? `
+                        <div style="background: #fef2f2; border: 1px solid #fca5a5; padding: 8px; border-radius: 4px; margin: 8px 0;">
+                            <strong style="color: #dc2626;">❌ NaN Coordinate Issues (${coordinateIssues.nan.length}):</strong><br>
+                            ${coordinateIssues.nan.slice(0, 3).map(item => 
+                                `<div style="margin: 4px 0; padding: 4px; background: white; border-radius: 2px; font-size: 12px;">
+                                    ${item.houseId}: ${item.issues[0]}
+                                </div>`
+                            ).join('')}
+                            ${coordinateIssues.nan.length > 3 ? `<div style="color: #666; font-size: 12px;">... and ${coordinateIssues.nan.length - 3} more</div>` : ''}
+                        </div>
+                    ` : ''}
+
+                    ${coordinateIssues.possiblyUTM.length > 0 ? `
+                        <div style="background: #fffbeb; border: 1px solid #fcd34d; padding: 8px; border-radius: 4px; margin: 8px 0;">
+                            <strong style="color: #d97706;">⚠️ Possibly UTM Coordinates (${coordinateIssues.possiblyUTM.length}):</strong><br>
+                            ${coordinateIssues.possiblyUTM.slice(0, 3).map(item => 
+                                `<div style="margin: 4px 0; padding: 4px; background: white; border-radius: 2px; font-size: 12px;">
+                                    ${item.houseId}: ${item.issues[0]}
+                                </div>`
+                            ).join('')}
+                            ${coordinateIssues.possiblyUTM.length > 3 ? `<div style="color: #666; font-size: 12px;">... and ${coordinateIssues.possiblyUTM.length - 3} more</div>` : ''}
+                        </div>
+                    ` : ''}
+
+                    ${coordinateIssues.outOfRange.length > 0 ? `
+                        <div style="background: #fef2f2; border: 1px solid #fca5a5; padding: 8px; border-radius: 4px; margin: 8px 0;">
+                            <strong style="color: #dc2626;">📍 Out of Range Coordinates (${coordinateIssues.outOfRange.length}):</strong><br>
+                            ${coordinateIssues.outOfRange.slice(0, 3).map(item => 
+                                `<div style="margin: 4px 0; padding: 4px; background: white; border-radius: 2px; font-size: 12px;">
+                                    ${item.houseId}: ${item.issues[0]}
+                                </div>`
+                            ).join('')}
+                        </div>
+                    ` : ''}
+
+                    <div style="background: #dbeafe; padding: 12px; border-radius: 6px; margin-top: 12px;">
+                        <strong style="color: #1e40af;">💡 Recommended Solutions:</strong><br>
+                        <div style="margin-top: 6px; font-size: 14px; line-height: 1.4;">
+                            1. <strong>For NaN issues:</strong> Check source data for null/undefined values<br>
+                            2. <strong>For UTM coordinates:</strong> Convert to WGS84 using QGIS or similar tool<br>
+                            3. <strong>For out-of-range:</strong> Verify coordinate system and order [lng, lat]<br>
+                            4. <strong>Missing geometry:</strong> Check GeoJSON structure and completeness
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            debugDiv.appendChild(validationReport);
+            debugDiv.style.display = 'block';
+
+            // Update status
+            if (invalidFeatures === 0) {
+                updateLoadingStatus(`✅ All ${totalFeatures} features have valid coordinates!`);
+            } else {
+                updateLoadingStatus(`⚠️ Found ${invalidFeatures} features with coordinate issues`, true, true);
+            }
+
+            debugLog('Coordinate validation complete', {
+                totalFeatures,
+                validFeatures,
+                invalidFeatures,
+                issueBreakdown: {
+                    nan: coordinateIssues.nan.length,
+                    possiblyUTM: coordinateIssues.possiblyUTM.length,
+                    outOfRange: coordinateIssues.outOfRange.length,
+                    missingGeometry: coordinateIssues.missingGeometry.length,
+                    invalidStructure: coordinateIssues.invalidStructure.length
+                }
+            });
+        }
+
+        // Calculate distance between two points
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371000; // Earth's radius in meters
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c; // Distance in meters
+        }
+
+        // Get polygon center (supports both Polygon and MultiPolygon)
+        function getPolygonCenter(feature) {
+            let coords = null;
+            
+            if (feature.type === 'Polygon') {
+                coords = feature.coordinates[0];
+            } else if (feature.type === 'MultiPolygon') {
+                coords = feature.coordinates[0][0];
+            } else {
+                // Fallback for direct coordinate array input (legacy)
+                coords = feature[0] || feature;
+            }
+            
+            if (!coords || !Array.isArray(coords)) {
+                return [0, 0];
+            }
+            
+            let lat = 0, lng = 0;
+            coords.forEach(coord => {
+                lng += coord[0];
+                lat += coord[1];
+            });
+            return [lat / coords.length, lng / coords.length];
+        }
+
+        // Start vicinity timer
+        function startVicinityTimer(houseId) {
+            currentHouseId = houseId;
+            vicinityStartTime = Date.now();
+            
+            if (vicinityTimer) {
+                clearInterval(vicinityTimer);
+            }
+            
+            vicinityTimer = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - vicinityStartTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                document.getElementById('time-counter').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // Stop vicinity timer
+        function stopVicinityTimer() {
+            if (vicinityTimer) {
+                clearInterval(vicinityTimer);
+                vicinityTimer = null;
+            }
+            
+            if (vicinityStartTime && currentHouseId) {
+                const totalTime = Math.floor((Date.now() - vicinityStartTime) / 1000);
+                
+                if (!houseData[currentHouseId]) {
+                    houseData[currentHouseId] = {};
+                }
+                houseData[currentHouseId].timeSpent = totalTime;
+                
+                debugLog(`Time spent at ${currentHouseId}: ${totalTime} seconds`);
+            }
+            
+            vicinityStartTime = null;
+            currentHouseId = null;
+            document.getElementById('time-counter').textContent = '00:00';
+        }
+
+        // Get user location
+        function getUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.watchPosition(
+                    (position) => {
+                        userLocation = {
+                            lat: position.coords.latitude,
+                            lng: position.coords.longitude,
+                            accuracy: position.coords.accuracy
+                        };
+                        document.getElementById('location-status').textContent = 
+                            `Located (±${Math.round(userLocation.accuracy)}m)`;
+                        
+                        debugLog('User location updated', userLocation);
+                        
+                        if (map) {
+                            updateUserLocationOnMap();
+                        }
+                    },
+                    (error) => {
+                        debugLog('Geolocation error', error);
+                        // Use Mohammadpur center as fallback
+                        userLocation = { lat: 23.7936, lng: 90.4066, accuracy: 10 };
+                        document.getElementById('location-status').textContent = 'Demo Location (Mohammadpur)';
+                        if (map) {
+                            updateUserLocationOnMap();
+                        }
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+                );
+            }
+        }
+
+        // Update user location marker on map
+        function updateUserLocationOnMap() {
+            if (!map || !userLocation) return;
+            
+            markers.forEach((marker, index) => {
+                if (marker._userMarker) {
+                    map.removeLayer(marker);
+                    markers.splice(index, 1);
+                }
+            });
+
+            const userIcon = L.divIcon({
+                className: 'user-location-marker',
+                html: '<div style="background: #667eea; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(0,0,0,0.3);"></div>',
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+
+            const userMarker = L.marker([userLocation.lat, userLocation.lng], {icon: userIcon})
+                .addTo(map)
+                .bindPopup('📍 Your Current Location');
+            userMarker._userMarker = true;
+            markers.push(userMarker);
+        }
+
+        // Try to load the GeoJSON file from same directory
+        async function loadGeoJSONFile() {
+            const fileName = 'addressMohammadpur.geojson';
+            
+            updateLoadingStatus(`Loading ${fileName}...`, false, true);
+            debugLog('Attempting to load GeoJSON file from same directory:', fileName);
+
+            try {
+                const response = await fetch(fileName);
+                
+                debugLog('Fetch response:', {
+                    url: fileName,
+                    status: response.status,
+                    statusText: response.statusText,
+                    ok: response.ok,
+                    type: response.type
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const fileContent = await response.text();
+                debugLog('File loaded successfully:', { 
+                    size: fileContent.length,
+                    preview: fileContent.substring(0, 100) + '...'
+                });
+                
+                const parsedData = JSON.parse(fileContent);
+                debugLog('JSON parsed successfully:', {
+                    type: parsedData.type,
+                    featureCount: parsedData.features ? parsedData.features.length : 0
+                });
+                
+                if (!parsedData.type || parsedData.type !== 'FeatureCollection' || !parsedData.features) {
+                    throw new Error('Invalid GeoJSON format');
+                }
+
+                const result = await processGeoJSONData(parsedData, fileName);
+                
+                if (result.success) {
+                    debugLog(`✅ Successfully loaded ${result.validFeatures} houses from ${fileName}`);
+                    return;
+                }
+                
+            } catch (error) {
+                debugLog('Error loading GeoJSON file:', {
+                    fileName: fileName,
+                    error: error.message,
+                    errorType: error.name,
+                    stack: error.stack
+                });
+                
+                updateLoadingStatus(`❌ Could not load ${fileName}: ${error.message}`, true, true);
+                
+                // Show simple help
+                const debugDiv = document.getElementById('debug-info');
+                const helpDiv = document.createElement('div');
+                helpDiv.innerHTML = `
+                    <div style="background: #fef3c7; border: 1px solid #f59e0b; padding: 12px; margin: 8px 0; border-radius: 8px;">
+                        <strong style="color: #92400e;">File Loading Failed</strong><br>
+                        <div style="color: #78350f; margin-top: 8px;">
+                            Make sure <strong>addressBanani.geojson</strong> is in the same folder as this HTML file.<br><br>
+                            If using GitHub Pages, the file should be accessible at:<br>
+                            <code>${window.location.origin}${window.location.pathname.replace(/\/[^\/]*$/, '')}/${fileName}</code>
+                        </div>
+                    </div>
+                `;
+                debugDiv.appendChild(helpDiv);
+                
+                loadFallbackData();
+            }
+        }
+
+        // Process GeoJSON data (extracted for reuse)
+        async function processGeoJSONData(parsedData, source = 'upload') {
+            // Enhanced coordinate validation with MultiPolygon support
+            let validFeatures = 0;
+            let invalidFeatures = 0;
+            let coordinateIssues = [];
+            let geometryTypes = { Polygon: 0, MultiPolygon: 0, Other: 0 };
+
+            parsedData.features.forEach((feature, index) => {
+                if (!feature.properties) {
+                    feature.properties = {};
+                }
+                if (!feature.properties.id) {
+                    feature.properties.id = `Mohammadpur_house_${index + 1}`;
+                }
+                
+                if (!feature.geometry || !feature.geometry.coordinates) {
+                    invalidFeatures++;
+                    coordinateIssues.push({
+                        houseId: feature.properties.id,
+                        issue: 'Missing geometry or coordinates'
+                    });
+                    return;
+                }
+
+                // Handle different geometry types
+                const geomType = feature.geometry.type;
+                let coords = null;
+
+                if (geomType === 'Polygon') {
+                    geometryTypes.Polygon++;
+                    coords = feature.geometry.coordinates[0]; // Polygon: coordinates[0]
+                } else if (geomType === 'MultiPolygon') {
+                    geometryTypes.MultiPolygon++;
+                    coords = feature.geometry.coordinates[0][0]; // MultiPolygon: coordinates[0][0]
+                } else {
+                    geometryTypes.Other++;
+                    coordinateIssues.push({
+                        houseId: feature.properties.id,
+                        issue: `Unsupported geometry type: ${geomType}`
+                    });
+                    invalidFeatures++;
+                    return;
+                }
+
+                if (!coords || !Array.isArray(coords)) {
+                    invalidFeatures++;
+                    coordinateIssues.push({
+                        houseId: feature.properties.id,
+                        issue: `Invalid coordinate structure for ${geomType}`
+                    });
+                    return;
+                }
+                
+                // Check if coordinates are valid numbers
+                let hasValidCoords = true;
+                
+                for (let i = 0; i < Math.min(3, coords.length); i++) {
+                    const coord = coords[i];
+                    if (!Array.isArray(coord) || coord.length < 2) {
+                        hasValidCoords = false;
+                        coordinateIssues.push({
+                            houseId: feature.properties.id,
+                            issue: `Invalid coordinate structure at position ${i}`,
+                            rawCoord: coord
+                        });
+                        break;
+                    }
+                    
+                    const lng = parseFloat(coord[0]);
+                    const lat = parseFloat(coord[1]);
+                    
+                    if (isNaN(lng) || isNaN(lat)) {
+                        hasValidCoords = false;
+                        coordinateIssues.push({
+                            houseId: feature.properties.id,
+                            issue: 'NaN coordinates',
+                            rawCoord: coord,
+                            parsedLng: lng,
+                            parsedLat: lat
+                        });
+                        break;
+                    }
+                    
+                    // Check if coordinates seem to be in wrong system (UTM vs WGS84)
+                    if (Math.abs(lng) > 180 || Math.abs(lat) > 90) {
+                        coordinateIssues.push({
+                            houseId: feature.properties.id,
+                            issue: 'Coordinate system mismatch (possibly UTM)',
+                            coord: coord,
+                            lng: lng,
+                            lat: lat
+                        });
+                    }
+                }
+                
+                if (hasValidCoords) {
+                    validFeatures++;
+                } else {
+                    invalidFeatures++;
+                }
+            });
+
+            debugLog('Coordinate validation results', {
+                validFeatures,
+                invalidFeatures,
+                totalFeatures: parsedData.features.length,
+                geometryTypes,
+                sampleIssues: coordinateIssues.slice(0, 10),
+                source: source
+            });
+
+            if (coordinateIssues.length > 0) {
+                updateLoadingStatus(`⚠️ Found ${coordinateIssues.length} coordinate issues in ${source}`, true, true);
+                
+                // Create detailed coordinate issue report
+                const debugDiv = document.getElementById('debug-info');
+                const issueReport = document.createElement('div');
+                issueReport.innerHTML = `
+                    <div style="background: #fef2f2; border: 1px solid #fecaca; padding: 12px; margin: 8px 0; border-radius: 8px;">
+                        <strong style="color: #dc2626;">Coordinate Issues Found:</strong><br>
+                        <div style="margin: 8px 0; padding: 8px; background: #fff; border-radius: 4px;">
+                            <strong>Geometry Types:</strong><br>
+                            Polygons: ${geometryTypes.Polygon}<br>
+                            MultiPolygons: ${geometryTypes.MultiPolygon}<br>
+                            Other/Invalid: ${geometryTypes.Other}
+                        </div>
+                        <div style="margin-top: 8px;">
+                            ${coordinateIssues.slice(0, 5).map(issue => 
+                                `<div style="margin: 4px 0; padding: 4px; background: #fff; border-radius: 4px;">
+                                    <strong>${issue.houseId}:</strong> ${issue.issue}<br>
+                                    ${issue.coord ? `Raw: [${issue.coord[0]}, ${issue.coord[1]}]` : ''}
+                                    ${issue.lng !== undefined ? `Parsed: [${issue.lng}, ${issue.lat}]` : ''}
+                                </div>`
+                            ).join('')}
+                            ${coordinateIssues.length > 5 ? `<div>... and ${coordinateIssues.length - 5} more issues</div>` : ''}
+                        </div>
+                        <div style="margin-top: 8px; padding: 8px; background: #dbeafe; border-radius: 4px; color: #1e40af;">
+                            <strong>Solutions for MultiPolygon geometries:</strong><br>
+                            ✅ Now supported! The app can handle both Polygon and MultiPolygon geometries.<br>
+                            1. MultiPolygons use coordinates[0][0] instead of coordinates[0]<br>
+                            2. Each MultiPolygon can contain multiple separate polygons<br>
+                            3. The app will use the first polygon from each MultiPolygon
+                        </div>
+                    </div>
+                `;
+                debugDiv.appendChild(issueReport);
+            } else if (geometryTypes.MultiPolygon > 0) {
+                // Show info about MultiPolygon support even without issues
+                updateLoadingStatus(`✅ Loaded ${validFeatures} houses (${geometryTypes.MultiPolygon} MultiPolygons, ${geometryTypes.Polygon} Polygons)`);
+                const debugDiv = document.getElementById('debug-info');
+                const infoReport = document.createElement('div');
+                infoReport.innerHTML = `
+                    <div style="background: #ecfdf5; border: 1px solid #6ee7b7; padding: 12px; margin: 8px 0; border-radius: 8px;">
+                        <strong style="color: #059669;">✅ MultiPolygon Support Active:</strong><br>
+                        Successfully processed ${geometryTypes.MultiPolygon} MultiPolygon geometries and ${geometryTypes.Polygon} Polygon geometries.
+                    </div>
+                `;
+                debugDiv.appendChild(infoReport);
+            }
+
+            if (validFeatures === 0) {
+                debugLog(`No valid features found in: ${source}`);
+                return { success: false, reason: 'No valid features' };
+            }
+
+            geoJSONData = parsedData;
+            debugLog(`✅ Successfully loaded ${validFeatures} valid houses from ${source} (${invalidFeatures} invalid)`);
+            updateLoadingStatus(`✅ Loaded ${validFeatures} houses from ${source} (${invalidFeatures} have coordinate issues)`);
+            updateCoordinateInfo();
+            
+            updateStatistics();
+            createHouseList();
+            
+            if (map) {
+                await loadGeoJSONData();
+            }
+            
+            return { success: true, validFeatures, invalidFeatures };
+        }
+
+        // Handle file upload
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            debugLog('File selected for upload:', {
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                lastModified: new Date(file.lastModified)
+            });
+
+            updateLoadingStatus(`📁 Reading uploaded file: ${file.name}...`, false, true);
+
+            const reader = new FileReader();
+            
+            reader.onload = async function(e) {
+                try {
+                    const fileContent = e.target.result;
+                    debugLog('File content loaded:', { 
+                        size: fileContent.length,
+                        firstChars: fileContent.substring(0, 200) + '...'
+                    });
+
+                    const parsedData = JSON.parse(fileContent);
+                    debugLog('JSON parsed successfully from uploaded file');
+
+                    if (!parsedData.type || parsedData.type !== 'FeatureCollection' || !parsedData.features) {
+                        throw new Error('Invalid GeoJSON format - missing type, FeatureCollection, or features');
+                    }
+
+                    const result = await processGeoJSONData(parsedData, `uploaded file: ${file.name}`);
+                    
+                    if (result.success) {
+                        debugLog(`✅ Successfully processed uploaded file with ${result.validFeatures} valid features`);
+                    }
+
+                } catch (error) {
+                    debugLog('Error processing uploaded file:', error);
+                    updateLoadingStatus(`❌ Error reading ${file.name}: ${error.message}`, true, true);
+                }
+            };
+
+            reader.onerror = function(e) {
+                debugLog('File reader error:', e);
+                updateLoadingStatus(`❌ Failed to read file: ${file.name}`, true, true);
+            };
+
+            reader.readAsText(file);
+        }
+
+        // Load from URL (GitHub, etc.)
+        async function loadFromURL() {
+            const url = prompt('Enter the URL to your GeoJSON file:\n\nFor GitHub, use format:\nhttps://raw.githubusercontent.com/USERNAME/REPO/main/addressBanani.geojson');
+            
+            if (!url) return;
+
+            debugLog('Loading from URL:', url);
+            updateLoadingStatus(`🌐 Loading from URL: ${url}...`, false, true);
+
+            try {
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const fileContent = await response.text();
+                const parsedData = JSON.parse(fileContent);
+
+                if (!parsedData.type || parsedData.type !== 'FeatureCollection' || !parsedData.features) {
+                    throw new Error('Invalid GeoJSON format');
+                }
+
+                const result = await processGeoJSONData(parsedData, `URL: ${url}`);
+                
+                if (result.success) {
+                    debugLog(`✅ Successfully loaded from URL with ${result.validFeatures} valid features`);
+                }
+
+            } catch (error) {
+                debugLog('Error loading from URL:', error);
+                updateLoadingStatus(`❌ Failed to load from URL: ${error.message}`, true, true);
+                
+                // Show helpful GitHub instructions
+                const debugDiv = document.getElementById('debug-info');
+                const instructionDiv = document.createElement('div');
+                instructionDiv.innerHTML = `
+                    <div style="background: #fef3c7; border: 1px solid #f59e0b; padding: 16px; margin: 12px 0; border-radius: 8px;">
+                        <h4 style="color: #92400e; margin: 0 0 8px 0; font-weight: bold;">🔗 GitHub URL Help</h4>
+                        <div style="color: #78350f; line-height: 1.5;">
+                            <strong>Correct GitHub Raw URL format:</strong><br>
+                            https://raw.githubusercontent.com/<strong style="color: #dc2626;">USERNAME</strong>/<strong style="color: #dc2626;">REPO</strong>/main/addressBanani.geojson<br><br>
+                            
+                            <strong>Example:</strong><br>
+                            https://raw.githubusercontent.com/john/my-project/main/addressBanani.geojson<br><br>
+                            
+                            <strong>Not this (regular GitHub URL):</strong><br>
+                            ❌ https://github.com/john/my-project/blob/main/addressBanani.geojson<br><br>
+                            
+                            <strong>Tips:</strong><br>
+                            • Go to your file on GitHub<br>
+                            • Click the "Raw" button<br>
+                            • Copy that URL and use it here
+                        </div>
+                    </div>
+                `;
+                debugDiv.appendChild(instructionDiv);
+            }
+        }
+
+        // Load fallback demo data for Mohammadpur area
+        async function loadFallbackData() {
+            geoJSONData = {
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": { "id": "banani_demo_house_1", "address": "123 Mohammadpur Road (Fallback)" },
+                        "geometry": {
+                            "type": "Polygon",
+                            "coordinates": [[
+                                [90.4066, 23.7936],
+                                [90.4071, 23.7936],
+                                [90.4071, 23.7941],
+                                [90.4066, 23.7941],
+                                [90.4066, 23.7936]
+                            ]]
+                        }
+                    },
+                    {
+                        "type": "Feature",
+                        "properties": { "id": "banani_demo_house_2", "address": "456 Kamal Ataturk Avenue (Fallback)" },
+                        "geometry": {
+                            "type": "Polygon",
+                            "coordinates": [[
+                                [90.4076, 23.7946],
+                                [90.4081, 23.7946],
+                                [90.4081, 23.7951],
+                                [90.4076, 23.7951],
+                                [90.4076, 23.7946]
+                            ]]
+                        }
+                    }
+                ]
+            };
+            
+            debugLog('Loaded fallback demo data for Mohammadpur', geoJSONData);
+            updateCoordinateInfo();
+            updateStatistics();
+            createHouseList();
+            
+            if (map) {
+                await loadGeoJSONData();
+            }
+        }
+
+        // Create house list as backup
+        function createHouseList() {
+            if (!geoJSONData) return;
+
+            const houseList = document.getElementById('house-list');
+            houseList.innerHTML = '';
+
+            // Show house list section
+            document.getElementById('house-list-section').style.display = 'block';
+
+            geoJSONData.features.slice(0, 50).forEach((feature, index) => { // Limit to first 50 for performance
+                const houseId = feature.properties.id;
+                const address = feature.properties.address || houseId;
+                const { status, color } = getHouseStatusAndColor(houseId);
+
+                const statusText = {
+                    'not_visited': 'Not Visited',
+                    'not_present': 'Not Present',
+                    'will_vote': 'Will Vote',
+                    'wont_vote': 'Won\'t Vote',
+                    'should_visit_again': 'Revisit'
+                }[status];
+
+                const listItem = document.createElement('div');
+                listItem.className = 'house-list-item flex items-center justify-between p-3 border border-gray-200 rounded-lg';
+                listItem.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="w-4 h-4 rounded-full" style="background-color: ${color}"></div>
+                        <div>
+                            <p class="font-medium text-gray-800">${houseId}</p>
+                            <p class="text-sm text-gray-600">${address}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-medium text-gray-700">${statusText}</p>
+                    </div>
+                `;
+
+                listItem.addEventListener('click', () => {
+                    handleHouseClick(feature);
+                });
+
+                houseList.appendChild(listItem);
+            });
+
+            if (geoJSONData.features.length > 50) {
+                const moreItem = document.createElement('div');
+                moreItem.className = 'p-3 text-center text-gray-500 text-sm';
+                moreItem.textContent = `... and ${geoJSONData.features.length - 50} more houses`;
+                houseList.appendChild(moreItem);
+            }
+        }
+
+        // Initialize map - centered on Mohammapdur area
+        async function initializeMap() {
+            map = L.map('map').setView([23.7936, 90.4066], 2); // Start zoomed out, Mohammapdur coordinates
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            debugLog('Map initialized for Mohammapdur area');
+
+            if (geoJSONData) {
+                await loadGeoJSONData();
+            }
+            
+            if (userLocation) {
+                updateUserLocationOnMap();
+            }
+        }
+
+        // Get house status and color
+        function getHouseStatusAndColor(houseId) {
+            const house = houseData[houseId];
+            if (!house || !house.formData) {
+                return { status: 'not_visited', color: '#9CA3AF' };
+            }
+
+            const formData = house.formData;
+
+            if (formData.present === 'no') {
+                return { status: 'not_present', color: '#EAB308' };
+            }
+
+            if (formData.shouldVisitAgain === 'yes') {
+                return { status: 'should_visit_again', color: '#3B82F6' };
+            }
+
+            if (formData.willVote === 'yes') {
+                return { status: 'will_vote', color: '#10B981' };
+            } else if (formData.willVote === 'no') {
+                return { status: 'wont_vote', color: '#EF4444' };
+            }
+
+            return { status: 'visited', color: '#10B981' };
+        }
+
+        // Check if house was actually visited
+        function isHouseVisited(houseId) {
+            const house = houseData[houseId];
+            return house && house.formData && Object.keys(house.formData).some(key => house.formData[key]);
+        }
+
+        // Load GeoJSON data on map with enhanced coordinate handling
+        async function loadGeoJSONData() {
+            if (!map || !geoJSONData) return;
+
+            debugLog('Loading GeoJSON data onto map', { featureCount: geoJSONData.features.length });
+
+            // Clear existing markers (except user marker)
+            markers.forEach(marker => {
+                if (!marker._userMarker) {
+                    map.removeLayer(marker);
+                }
+            });
+            markers = markers.filter(marker => marker._userMarker);
+
+            let bounds = [];
+            let validPolygons = 0;
+            let invalidPolygons = 0;
+            let samplePolygonCoords = [];
+
+            // Process features in batches for performance with large datasets
+            const batchSize = 100;
+            const totalFeatures = geoJSONData.features.length;
+            
+            for (let batchStart = 0; batchStart < totalFeatures; batchStart += batchSize) {
+                const batchEnd = Math.min(batchStart + batchSize, totalFeatures);
+                const batch = geoJSONData.features.slice(batchStart, batchEnd);
+                
+                batch.forEach((feature, localIndex) => {
+                    const globalIndex = batchStart + localIndex;
+                    
+                    try {
+                        if (!feature.geometry || !feature.geometry.coordinates || !feature.geometry.coordinates[0]) {
+                            debugLog(`Invalid geometry for feature: ${feature.properties?.id}`);
+                            invalidPolygons++;
+                            return;
+                        }
+
+                        const houseId = feature.properties.id;
+                        const { status, color } = getHouseStatusAndColor(houseId);
+
+                        // Handle both Polygon and MultiPolygon geometries
+                        let polygonCoords = null;
+                        const geomType = feature.geometry.type;
+
+                        if (geomType === 'Polygon') {
+                            polygonCoords = feature.geometry.coordinates[0];
+                        } else if (geomType === 'MultiPolygon') {
+                            // For MultiPolygon, use the first polygon
+                            polygonCoords = feature.geometry.coordinates[0][0];
+                        } else {
+                            debugLog(`Unsupported geometry type for ${houseId}: ${geomType}`);
+                            invalidPolygons++;
+                            return;
+                        }
+
+                        if (!polygonCoords || !Array.isArray(polygonCoords)) {
+                            debugLog(`Invalid coordinate structure for ${houseId} (${geomType})`);
+                            invalidPolygons++;
+                            return;
+                        }
+
+                        // Enhanced coordinate parsing and validation
+                        const coords = polygonCoords.map((coord, coordIndex) => {
+                            // Enhanced coordinate parsing and validation
+                            if (!Array.isArray(coord) || coord.length < 2) {
+                                debugLog(`Invalid coordinate structure for ${houseId} at index ${coordIndex}:`, coord);
+                                return null;
+                            }
+
+                            let lng = parseFloat(coord[0]); // longitude
+                            let lat = parseFloat(coord[1]); // latitude
+                            
+                            // Check for NaN values first
+                            if (isNaN(lng) || isNaN(lat)) {
+                                debugLog(`NaN coordinates for ${houseId} at index ${coordIndex}: [${coord[0]}, ${coord[1]}] -> [${lng}, ${lat}]`);
+                                return null;
+                            }
+                            
+                            // Check for extremely large values that might indicate UTM coordinates
+                            if (Math.abs(lng) > 1000000 || Math.abs(lat) > 1000000) {
+                                debugLog(`Possibly UTM coordinates for ${houseId}: [${lng}, ${lat}] - these need conversion to WGS84`);
+                                return null;
+                            }
+                            
+                            // Basic coordinate validation and potential swapping for smaller out-of-range values
+                            if (Math.abs(lng) > 180 && Math.abs(lat) <= 180 && Math.abs(lng) < 1000) {
+                                [lat, lng] = [lng, lat];
+                                debugLog(`Swapped coordinates for ${houseId}: was [${coord[0]}, ${coord[1]}], now [${lat}, ${lng}]`);
+                            }
+                            
+                            // Final validation for WGS84 coordinate ranges
+                            if (Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+                                debugLog(`Out of range coordinates for ${houseId}: [${lat}, ${lng}]`);
+                                return null;
+                            }
+                            
+                            // Additional check for Bangladesh coordinate ranges (approximately)
+                            // Bangladesh is roughly between 20.5°N-26.6°N and 88.0°E-92.7°E
+                            if (lat < 15 || lat > 30 || lng < 85 || lng > 95) {
+                                debugLog(`Coordinates outside Bangladesh bounds for ${houseId}: [${lat}, ${lng}] - may need coordinate system conversion`);
+                                // Don't return null here as coordinates might be valid but outside expected range
+                            }
+                            
+                            return [lat, lng]; // Leaflet format: [lat, lng]
+                        }).filter(coord => coord !== null);
+
+                        if (coords.length === 0) {
+                            debugLog(`No valid coordinates for feature: ${houseId}`);
+                            invalidPolygons++;
+                            return;
+                        }
+
+                        // Store sample coordinates for debugging
+                        if (globalIndex < 3) {
+                            samplePolygonCoords.push({
+                                houseId,
+                                originalCoords: rawCoords.slice(0, 2),
+                                processedCoords: coords.slice(0, 2)
+                            });
+                        }
+
+                        const polygon = L.polygon(coords, {
+                            color: '#000000',
+                            fillColor: color,
+                            fillOpacity: 0.7,
+                            weight: 2,
+                            opacity: 0.8
+                        });
+
+                        // Add popup with house info for debugging
+                        polygon.bindPopup(`
+                            <strong>${houseId}</strong><br>
+                            Status: ${status}<br>
+                            Coords: ${coords[0][0].toFixed(4)}, ${coords[0][1].toFixed(4)}
+                        `);
+
+                        // Add hover effects
+                        polygon.on('mouseover', function() {
+                            this.setStyle({ weight: 4, fillOpacity: 0.9 });
+                        });
+                        
+                        polygon.on('mouseout', function() {
+                            this.setStyle({ weight: 2, fillOpacity: 0.7 });
+                        });
+
+                        polygon.on('click', () => {
+                            debugLog(`Clicked house: ${houseId}`, {
+                                coordinates: coords[0],
+                                userLocation: userLocation
+                            });
+                            handleHouseClick(feature);
+                        });
+                        
+                        try {
+                            polygon.addTo(map);
+                            markers.push(polygon);
+                            validPolygons++;
+
+                            // Collect bounds from all coordinates
+                            coords.forEach(coord => {
+                                bounds.push(coord);
+                            });
+                        } catch (error) {
+                            debugLog(`Error adding polygon to map for ${houseId}`, error);
+                            invalidPolygons++;
+                        }
+
+                    } catch (error) {
+                        debugLog(`Error processing polygon for ${feature.properties?.id}`, error);
+                        invalidPolygons++;
+                    }
+                });
+
+                // Add small delay between batches for large datasets
+                if (batchEnd < totalFeatures && totalFeatures > 1000) {
+                    await new Promise(resolve => setTimeout(resolve, 10));
+                }
+            }
+
+            debugLog(`Polygon rendering complete`, {
+                validPolygons,
+                invalidPolygons,
+                totalBounds: bounds.length,
+                samplePolygonCoords
+            });
+
+            // Update loading status with results
+            if (validPolygons === 0) {
+                updateLoadingStatus(`⚠️ No polygons rendered! (${invalidPolygons} invalid)`, true, true);
+            } else {
+                updateLoadingStatus(`✅ Rendered ${validPolygons} polygons (${invalidPolygons} failed)`);
+            }
+
+            // Auto-fit map to show all houses
+            if (bounds.length > 0) {
+                try {
+                    const boundsLatLng = L.latLngBounds(bounds);
+                    map.fitBounds(boundsLatLng, { padding: [20, 20] });
+                    
+                    const mapCenter = map.getCenter();
+                    const mapZoom = map.getZoom();
+                    
+                    debugLog('Map fitted to bounds', {
+                        boundsCount: bounds.length,
+                        mapCenter: { lat: mapCenter.lat, lng: mapCenter.lng },
+                        mapZoom,
+                        boundsNorthEast: boundsLatLng.getNorthEast(),
+                        boundsSouthWest: boundsLatLng.getSouthWest()
+                    });
+
+                    // Force map to show at least some zoom level
+                    if (mapZoom > 18) {
+                        map.setZoom(18);
+                        debugLog('Adjusted zoom level to 18 (was too close)');
+                    } else if (mapZoom < 5) {
+                        map.setZoom(10);
+                        debugLog('Adjusted zoom level to 10 (was too far)');
+                    }
+
+                } catch (error) {
+                    debugLog('Error fitting bounds', error);
+                    // Fallback: center on first valid coordinate
+                    if (bounds.length > 0) {
+                        map.setView(bounds[0], 15);
+                        debugLog('Fallback: centered on first coordinate', bounds[0]);
+                    }
+                }
+            } else {
+                debugLog('No bounds to fit - no valid coordinates found');
+                updateLoadingStatus('⚠️ No valid coordinates found in GeoJSON', true, true);
+            }
+
+            updateUserLocationOnMap();
+        }
+
+        // Handle house click
+        function handleHouseClick(feature) {
+            stopVicinityTimer();
+
+            const center = getPolygonCenter(feature.geometry);
+            const distance = userLocation ? 
+                calculateDistance(userLocation.lat, userLocation.lng, center[0], center[1]) : 
+                Infinity;
+
+            selectedHouse = feature;
+            isWithinRange = distance <= 304.8; // 1000 feet
+
+            debugLog('House selected', {
+                houseId: feature.properties.id,
+                distance: Math.round(distance),
+                isWithinRange: isWithinRange
+            });
+            
+            if (isWithinRange) {
+                startVicinityTimer(feature.properties.id);
+            }
+            
+            showFormPanel(isWithinRange);
+            
+            const existingData = houseData[feature.properties.id];
+            if (existingData && isWithinRange) {
+                populateForm(existingData.formData);
+            } else if (isWithinRange) {
+                clearForm();
+                document.getElementById('address').value = feature.properties.address || '';
+            }
+
+            const address = feature.properties.address || feature.properties.id;
+            document.getElementById('selected-address').textContent = address;
+            document.getElementById('form-address').textContent = address;
+
+            scrollToFormOnMobile();
+        }
+
+        // Show appropriate form panel
+        function showFormPanel(withinRange) {
+            document.getElementById('default-panel').style.display = 'none';
+            document.getElementById('too-far-panel').style.display = 'none';
+            document.getElementById('form-panel').style.display = 'none';
+
+            if (withinRange) {
+                document.getElementById('form-panel').style.display = 'block';
+            } else {
+                document.getElementById('too-far-panel').style.display = 'block';
+            }
+        }
+
+        // Auto-scroll to form panel on mobile devices
+        function scrollToFormOnMobile() {
+            const isMobile = window.innerWidth <= 1024;
+            
+            if (isMobile) {
+                setTimeout(() => {
+                    const activePanel = document.getElementById('form-panel').style.display !== 'none' 
+                        ? document.getElementById('form-panel')
+                        : document.getElementById('too-far-panel').style.display !== 'none'
+                        ? document.getElementById('too-far-panel')
+                        : null;
+
+                    if (activePanel) {
+                        activePanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        activePanel.style.transform = 'scale(1.02)';
+                        activePanel.style.transition = 'transform 0.3s ease';
+                        setTimeout(() => { activePanel.style.transform = 'scale(1)'; }, 300);
+                    }
+                }, 100);
+            }
+        }
+
+        // Scroll back to map on mobile
+        function scrollBackToMap() {
+            const mapContainer = document.querySelector('.lg\\:col-span-2');
+            if (mapContainer) {
+                mapContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // Populate form with existing data
+        function populateForm(formData) {
+            if (!formData) return;
+            
+            if (formData.present) {
+                const presentRadio = document.querySelector(`input[name="present"][value="${formData.present}"]`);
+                if (presentRadio) presentRadio.checked = true;
+            }
+            if (formData.willVote) {
+                const willVoteRadio = document.querySelector(`input[name="willVote"][value="${formData.willVote}"]`);
+                if (willVoteRadio) willVoteRadio.checked = true;
+            }
+            if (formData.shouldVisitAgain) {
+                const shouldVisitRadio = document.querySelector(`input[name="shouldVisitAgain"][value="${formData.shouldVisitAgain}"]`);
+                if (shouldVisitRadio) shouldVisitRadio.checked = true;
+            }
+            
+            document.getElementById('totalVoters').value = formData.totalVoters || '';
+            document.getElementById('floor').value = formData.floor || '';
+            document.getElementById('apartNumber').value = formData.apartNumber || '';
+            document.getElementById('note').value = formData.note || '';
+            document.getElementById('address').value = formData.address || '';
+        }
+
+        // Clear form
+        function clearForm() {
+            document.querySelectorAll('input[type="radio"]').forEach(radio => radio.checked = false);
+            document.getElementById('totalVoters').value = '';
+            document.getElementById('floor').value = '';
+            document.getElementById('apartNumber').value = '';
+            document.getElementById('note').value = '';
+            document.getElementById('address').value = '';
+        }
+
+        // Get form data
+        function getFormData() {
+            return {
+                present: document.querySelector('input[name="present"]:checked')?.value || '',
+                totalVoters: document.getElementById('totalVoters').value,
+                floor: document.getElementById('floor').value,
+                apartNumber: document.getElementById('apartNumber').value,
+                willVote: document.querySelector('input[name="willVote"]:checked')?.value || '',
+                shouldVisitAgain: document.querySelector('input[name="shouldVisitAgain"]:checked')?.value || '',
+                note: document.getElementById('note').value,
+                address: document.getElementById('address').value
+            };
+        }
+
+        // Submit form
+        function submitForm() {
+            if (!selectedHouse || !isWithinRange) return;
+
+            const formData = getFormData();
+            const houseId = selectedHouse.properties.id;
+            
+            stopVicinityTimer();
+            const timeSpent = houseData[houseId]?.timeSpent || 0;
+
+            houseData[houseId] = {
+                formData: formData,
+                timestamp: new Date().toISOString(),
+                location: userLocation,
+                canvasser: 'current_user',
+                timeSpent: timeSpent
+            };
+
+            try {
+                localStorage.setItem('canvassing_data_banani', JSON.stringify(houseData));
+            } catch (e) {
+                debugLog('LocalStorage not available');
+            }
+
+            debugLog('Form submitted', houseData[houseId]);
+
+            updateStatistics();
+            createHouseList(); // Update house list
+            setTimeout(async () => { 
+                await loadGeoJSONData(); 
+            }, 100);
+            closeForm();
+        }
+
+        // Close form
+        function closeForm() {
+            stopVicinityTimer();
+            selectedHouse = null;
+            isWithinRange = false;
+            document.getElementById('default-panel').style.display = 'block';
+            document.getElementById('too-far-panel').style.display = 'none';
+            document.getElementById('form-panel').style.display = 'none';
+        }
+
+        // Update statistics
+        function updateStatistics() {
+            if (!geoJSONData) return;
+
+            const totalHouses = geoJSONData.features.length;
+            let notVisitedCount = 0;
+            let notPresentCount = 0;
+            let willVoteCount = 0;
+            let wontVoteCount = 0;
+            let revisitCount = 0;
+
+            geoJSONData.features.forEach(feature => {
+                const houseId = feature.properties.id;
+                const { status } = getHouseStatusAndColor(houseId);
+                
+                switch (status) {
+                    case 'not_visited': notVisitedCount++; break;
+                    case 'not_present': notPresentCount++; break;
+                    case 'will_vote': willVoteCount++; break;
+                    case 'wont_vote': wontVoteCount++; break;
+                    case 'should_visit_again': revisitCount++; break;
+                }
+            });
+
+            document.getElementById('total-houses').textContent = totalHouses;
+            document.getElementById('not-visited-count').textContent = notVisitedCount;
+            document.getElementById('not-present-count').textContent = notPresentCount;
+            document.getElementById('will-vote-count').textContent = willVoteCount;
+            document.getElementById('wont-vote-count').textContent = wontVoteCount;
+            document.getElementById('revisit-count').textContent = revisitCount;
+
+            const notVisitedPercent = totalHouses > 0 ? (notVisitedCount / totalHouses) * 100 : 0;
+            const notPresentPercent = totalHouses > 0 ? (notPresentCount / totalHouses) * 100 : 0;
+            const willVotePercent = totalHouses > 0 ? (willVoteCount / totalHouses) * 100 : 0;
+            const wontVotePercent = totalHouses > 0 ? (wontVoteCount / totalHouses) * 100 : 0;
+            const revisitPercent = totalHouses > 0 ? (revisitCount / totalHouses) * 100 : 0;
+
+            document.getElementById('not-visited-bar').style.width = `${notVisitedPercent}%`;
+            document.getElementById('not-present-bar').style.width = `${notPresentPercent}%`;
+            document.getElementById('will-vote-bar').style.width = `${willVotePercent}%`;
+            document.getElementById('wont-vote-bar').style.width = `${wontVotePercent}%`;
+            document.getElementById('revisit-bar').style.width = `${revisitPercent}%`;
+        }
+
+        // Download CSV (simplified version)
+        function downloadCSV() {
+            if (!geoJSONData) return;
+
+            const csvData = [['House ID', 'Address', 'Status', 'Present', 'Total Voters', 'Floor', 'Apartment', 'Will Vote', 'Should Visit Again', 'Note', 'Time Spent (seconds)', 'Timestamp', 'Canvasser']];
+
+            const visitedHouses = [];
+            const nonVisitedHouses = [];
+
+            geoJSONData.features.forEach(feature => {
+                const houseId = feature.properties.id;
+                const address = feature.properties.address || '';
+                const house = houseData[houseId];
+                const { status } = getHouseStatusAndColor(houseId);
+
+                const rowData = { houseId, address, status, house };
+
+                if (isHouseVisited(houseId)) {
+                    visitedHouses.push(rowData);
+                } else {
+                    nonVisitedHouses.push(rowData);
+                }
+            });
+
+            visitedHouses.sort((a, b) => (a.house?.timestamp || '').localeCompare(b.house?.timestamp || ''));
+
+            [...visitedHouses, ...nonVisitedHouses].forEach(({ houseId, address, status, house }) => {
+                if (house) {
+                    const formData = house.formData || {};
+                    csvData.push([
+                        houseId, address, status,
+                        formData.present || '', formData.totalVoters || '', formData.floor || '',
+                        formData.apartNumber || '', formData.willVote || '', formData.shouldVisitAgain || '',
+                        formData.note || '', house.timeSpent || 0, house.timestamp || '', house.canvasser || ''
+                    ]);
+                } else {
+                    csvData.push([houseId, address, status, '', '', '', '', '', '', '', 0, '', '']);
+                }
+            });
+
+            const csvContent = csvData.map(row => row.map(field => `"${field}"`).join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `banani_canvassing_progress_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Download PDF (simplified)
+        async function downloadPDF() {
+            alert('PDF export functionality requires the houses to be properly loaded on the map. Please ensure the map is working first.');
+        }
+
+        // Event listeners
+        document.getElementById('submit-form').addEventListener('click', submitForm);
+        document.getElementById('cancel-form').addEventListener('click', closeForm);
+        document.getElementById('download-csv').addEventListener('click', downloadCSV);
+        document.getElementById('download-pdf').addEventListener('click', downloadPDF);
+        document.getElementById('back-to-map').addEventListener('click', scrollBackToMap);
+        document.getElementById('back-to-map-far').addEventListener('click', scrollBackToMap);
+        document.getElementById('clear-data').addEventListener('click', clearAllData);
+        document.getElementById('reload-geojson').addEventListener('click', () => {
+            location.reload();
+        });
+        document.getElementById('zoom-to-houses').addEventListener('click', zoomToHouses);
+        document.getElementById('show-sample-coords').addEventListener('click', showSampleCoordinates);
+        document.getElementById('validate-coordinates').addEventListener('click', validateCoordinates);
+        document.getElementById('file-upload').addEventListener('change', handleFileUpload);
+        document.getElementById('load-from-url').addEventListener('click', loadFromURL);
+
+        // Initialize app
+        async function initApp() {
+            loadExistingData();
+            getUserLocation();
+            await loadGeoJSONFile();
+            await initializeMap();
+            feather.replace();
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
